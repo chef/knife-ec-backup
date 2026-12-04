@@ -69,6 +69,27 @@ describe Chef::Knife::EcKeyBase do
       expect(knife.config[:sql_host]).to eq("cli-host.example.com")
       expect(knife.config[:sql_port]).to eq(2345)
     end
+
+    it "reads the running config from --running-config when it is given" do
+      custom_config_path = "/etc/cinc-project/cinc-server-running.json"
+      allow(File).to receive(:exist?).with(custom_config_path).and_return(true)
+      allow(File).to receive(:read).with(custom_config_path).and_return(external_pg_running_config)
+      knife.config[:running_config] = custom_config_path
+
+      knife.load_config_from_file!
+
+      expect(knife.config[:sql_host]).to eq("db.external.example.com")
+      expect(knife.config[:sql_user]).to eq("jiminy")
+      expect(knife.config[:sql_password]).to eq("secret")
+    end
+
+    it "fails with the configured path in the error message when it does not exist" do
+      knife.config[:running_config] = "/nonexistent/chef-server-running.json"
+      allow(File).to receive(:exist?).with("/nonexistent/chef-server-running.json").and_return(false)
+      allow(knife.ui).to receive(:fatal)
+      expect { knife.load_config_from_file! }.to raise_error(SystemExit)
+      expect(knife.ui).to have_received(:fatal).with(/\/nonexistent\/chef-server-running\.json/)
+    end
   end
 
   # Regression coverage for #181: the configured database name must be written

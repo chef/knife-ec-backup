@@ -23,6 +23,8 @@ class Chef
   class Knife
     module EcKeyBase
 
+      DEFAULT_RUNNING_CONFIG_PATH = '/etc/opscode/chef-server-running.json'.freeze
+
       def self.included(includer)
         includer.class_eval do
 
@@ -64,6 +66,11 @@ class Chef
           :long => "--sql-rootcert ",
           :description => 'Path to root ssl cert'
 
+          option :running_config,
+          :long => '--running-config PATH',
+          :description => "Path to a valid chef-server-running.json file (default: #{DEFAULT_RUNNING_CONFIG_PATH})",
+          :default => DEFAULT_RUNNING_CONFIG_PATH
+
           option :secrets_file_path,
           :long => '--secrets-file PATH',
           :description => 'Path to a valid private-chef-secrets.json file (default: /etc/opscode/private-chef-secrets.json)',
@@ -101,6 +108,12 @@ class Chef
                 end
       end
 
+      # Path to the chef-server-running.json used to auto-configure the
+      # database connection when no explicit sql options are given.
+      def running_config_path
+        config[:running_config] || DEFAULT_RUNNING_CONFIG_PATH
+      end
+
       # Loads SQL user and password from running config if not passed
       # as a command line option
       def load_config_from_file!
@@ -108,11 +121,11 @@ class Chef
           ui.msg "Automate detected"
           config.merge! Chef::Automate.config {|key, v1, v2| v1}
         else
-          if ! File.exist?("/etc/opscode/chef-server-running.json")
-            ui.fatal "SQL User or Password not provided as option and running config cannot be found!"
+          if ! File.exist?(running_config_path)
+            ui.fatal "SQL User or Password not provided as option and running config cannot be found at #{running_config_path}!"
             exit 1
           else
-            running_config ||= JSON.parse(File.read("/etc/opscode/chef-server-running.json"))
+            running_config ||= JSON.parse(File.read(running_config_path))
             # Latest versions of Chef Infra Server put the database info under opscode-erchef.sql_user
             hash_key = if running_config['private_chef']['opscode-erchef'].has_key? 'sql_user'
                         'opscode-erchef'
