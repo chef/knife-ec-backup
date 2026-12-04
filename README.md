@@ -110,6 +110,11 @@ The following options are supported across all subcommands:
   * `--sql-password`:
     The password for the sql-user.  (default: autoconfigured from /etc/opscode/chef-server-running.json)
 
+  * `--running-config`:
+    Path to the chef-server-running.json used to auto-configure the sql
+    options for `knife ec key export` and `knife ec key import`.
+    (default: /etc/opscode/chef-server-running.json)
+
   * `--purge`:
     Whether to sync deletions from backup source to restore destination. (default: false)
 
